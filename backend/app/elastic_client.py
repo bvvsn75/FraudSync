@@ -169,6 +169,17 @@ INDEX_MAPPINGS = {
                 "created_at": {"type": "date"}
             }
         }
+    },
+    "analyst_notes": {
+        "mappings": {
+            "properties": {
+                "note_id": {"type": "keyword"},
+                "transaction_id": {"type": "keyword"},
+                "author": {"type": "keyword"},
+                "content": {"type": "text"},
+                "created_at": {"type": "date"}
+            }
+        }
     }
 }
 

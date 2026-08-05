@@ -5,10 +5,11 @@ import { useParams } from "next/navigation";
 import { ActionPanel } from "@/components/ActionPanel";
 import { AgentInvestigationPanel } from "@/components/AgentInvestigationPanel";
 import { AgentWorkflowSteps } from "@/components/AgentWorkflowSteps";
+import { AnalystNotes } from "@/components/AnalystNotes";
 import { AuditLogs } from "@/components/AuditLogs";
 import { TimelinePanel } from "@/components/TimelinePanel";
 import { api } from "@/lib/api";
-import { AuditLog, TransactionTimeline } from "@/types";
+import { AnalystNote, AuditLog, TransactionTimeline } from "@/types";
 import { GeminiAgentPanel } from "@/components/GeminiAgentPanel";
 
 export default function TransactionDetailPage() {
@@ -16,6 +17,7 @@ export default function TransactionDetailPage() {
   const transactionId = params.transactionId;
   const [timeline, setTimeline] = useState<TransactionTimeline | null>(null);
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [notes, setNotes] = useState<AnalystNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,13 +26,16 @@ export default function TransactionDetailPage() {
     setError(null);
 
     try {
-      const [timelineResponse, auditResponse] = await Promise.all([
-        api.getTimeline(transactionId),
-        api.getAuditLogs(transactionId),
-      ]);
+      const [timelineResponse, auditResponse, notesResponse] =
+        await Promise.all([
+          api.getTimeline(transactionId),
+          api.getAuditLogs(transactionId),
+          api.getAnalystNotes(transactionId),
+        ]);
 
       setTimeline(timelineResponse);
       setLogs(auditResponse);
+      setNotes(notesResponse);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load transaction detail"
@@ -104,6 +109,11 @@ export default function TransactionDetailPage() {
           <ActionPanel
             transaction={timeline.transaction}
             onActionComplete={loadData}
+          />
+          <AnalystNotes
+            transactionId={timeline.transaction.transaction_id}
+            notes={notes}
+            onSaved={loadData}
           />
           <AuditLogs logs={logs} />
         </aside>

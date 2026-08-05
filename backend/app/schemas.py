@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 
 
@@ -43,6 +43,13 @@ class ActionResponse(BaseModel):
     transaction_id: str
     action: str
     message: str
+
+
+class AnalystNoteCreate(BaseModel):
+    transaction_id: str
+    author: str = "demo_analyst"
+    content: str = Field(min_length=1, max_length=1000)
+
 
 class WorkflowApprovalRequest(BaseModel):
     transaction_id: str

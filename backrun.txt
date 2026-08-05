@@ -1,73 +1,36 @@
 # FraudOps Sentinel run/check commands
 #
-# Use these from the project root:
-#   /home/shiv/fraudops-sentinel/fraudops-sentinel
-#
-# Long-running backend/frontend services are started in the background for checks.
-# Kill commands are included below.
+# Run these from the project folder. Use separate terminals for long-running
+# backend and frontend servers.
 
-## 1) Install backend dependencies
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel/backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-## 2) Install frontend dependencies
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel/frontend
-npm install
-cp -n .env.local.example .env.local
-
-## 3) Start Elasticsearch and Kibana
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel
+## 1) Start Elasticsearch and Kibana
 docker compose up -d elasticsearch kibana
-curl http://localhost:9200
 
-## 4) Start FastAPI backend for checking
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel/backend
-source .venv/bin/activate
-uvicorn app.main:app --reload --port 8000 > /tmp/fraudops-backend.log 2>&1 &
-echo $! > /tmp/fraudops-backend.pid
-sleep 3
-tail -30 /tmp/fraudops-backend.log
-curl http://localhost:8000/health
-curl -X POST http://localhost:8000/setup/init
-curl -X POST http://localhost:8000/transactions/simulate-fraud
-curl http://localhost:8000/fraud/alerts
+## 2) Backend setup
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
 
-## Do not run this again while the background backend is alive:
-## uvicorn app.main:app --reload --port 8000
-##
-## If you see "Address already in use", the backend is already running.
-## Check it:
-cat /tmp/fraudops-backend.pid
-tail -30 /tmp/fraudops-backend.log
-curl http://localhost:8000/health
+## 3) Initialize demo data from a second terminal
+Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod -Method Post http://localhost:8000/setup/init
+Invoke-RestMethod -Method Post http://localhost:8000/transactions/simulate-fraud
+Invoke-RestMethod http://localhost:8000/fraud/alerts
 
-## 5) Start Next.js frontend for checking
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel/frontend
-npm run dev > /tmp/fraudops-frontend.log 2>&1 &
-echo $! > /tmp/fraudops-frontend.pid
-sleep 5
-curl -I http://localhost:3000/dashboard
+## 4) Frontend setup
+cd frontend
+npm install
+npm run dev
 
-## 6) Build checks
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel/backend
-source .venv/bin/activate
-python3 -m py_compile app/main.py app/elastic_client.py app/routers/transactions.py app/fraud_engine.py app/seed_data.py
+## 5) Build checks
+cd backend
+python -m compileall app
 
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel/frontend
+cd frontend
 npm run build
 
-## 7) Kill services started by this checklist
-pkill -P $(cat /tmp/fraudops-frontend.pid) 2>/dev/null || true
-kill $(cat /tmp/fraudops-frontend.pid) 2>/dev/null || true
-pkill -P $(cat /tmp/fraudops-backend.pid) 2>/dev/null || true
-kill $(cat /tmp/fraudops-backend.pid) 2>/dev/null || true
-rm -f /tmp/fraudops-frontend.pid /tmp/fraudops-backend.pid
-
-## If port 8000 is still busy after killing, find and stop the leftover process:
-ss -ltnp 'sport = :8000'
-
-## 8) Stop Docker services
-cd /home/shiv/fraudops-sentinel/fraudops-sentinel
+## 6) Stop services
+# Stop the terminal sessions running Uvicorn and Next.js with Ctrl+C.
 docker compose down

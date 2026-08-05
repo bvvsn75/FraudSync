@@ -1,6 +1,7 @@
 import {
   ActionResponse,
   AgentInvestigation,
+  AnalystNote,
   AuditLog,
   FraudCase,
   GeminiInvestigationResponse,
@@ -43,7 +44,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<{ status: string }>("/health"),
-    executeWorkflow: (
+
+  executeWorkflow: (
     transactionId: string,
     approvedBy = "demo_analyst",
     actions?: string[]
@@ -83,7 +85,8 @@ export const api = {
     request<Transaction>("/transactions/simulate-normal", {
       method: "POST",
     }),
-      getGeminiConfig: () =>
+
+  getGeminiConfig: () =>
     request<{
       status: string;
       model: string;
@@ -104,7 +107,8 @@ export const api = {
       "/transactions/simulate-fraud",
       { method: "POST" }
     ),
-      getAgentTools: () =>
+
+  getAgentTools: () =>
     request<{
       status: string;
       tools: { name: string; description: string }[];
@@ -132,6 +136,23 @@ export const api = {
 
   getAuditLogs: (transactionId: string) =>
     request<AuditLog[]>(`/fraud/audit/${transactionId}`),
+
+  getAnalystNotes: (transactionId: string) =>
+    request<AnalystNote[]>(`/fraud/notes/${transactionId}`),
+
+  addAnalystNote: (
+    transactionId: string,
+    content: string,
+    author = "demo_analyst"
+  ) =>
+    request<AnalystNote>("/fraud/notes", {
+      method: "POST",
+      body: JSON.stringify({
+        transaction_id: transactionId,
+        author,
+        content,
+      }),
+    }),
 
   approveRecommended: (transactionId: string, approvedBy = "demo_analyst") =>
     request<ActionResponse>("/actions/approve-recommended", {

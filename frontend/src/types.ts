@@ -84,6 +84,14 @@ export interface AuditLog {
   timestamp: string;
 }
 
+export interface AnalystNote {
+  note_id: string;
+  transaction_id: string;
+  author: string;
+  content: string;
+  created_at: string;
+}
+
 export interface ActionResponse {
   status: string;
   message?: string;
